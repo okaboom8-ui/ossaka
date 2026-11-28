@@ -1,0 +1,8 @@
+{
+  "name": "email-extractor-api",
+  "version": "1.0.0",
+  "dependencies": {
+    "imap": "^0.8.19",
+    "mailparser": "^3.7.1"
+  }
+}

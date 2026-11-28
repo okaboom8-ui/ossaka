@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Random Explorer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<style>
+:root{
+  --c1:#7F77DD;--c2:#1D9E75;--c3:#D85A30;--c4:#D4537E;--c5:#EF9F27;--c6:#378ADD;
+  --bg:#f7f6ff;--card:#fff;--text:#1a1a2e;--muted:#888;--border:#e0dff5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;min-height:100vh}
+
+/* TABS BAR */
+.tabs-bar{
+  display:flex;align-items:center;gap:4px;padding:12px 16px 0;
+  background:#fff;border-bottom:2px solid var(--border);
+  overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+  position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.06)
+}
+.tabs-bar::-webkit-scrollbar{display:none}
+.tab-btn{
+  padding:8px 16px;border-radius:10px 10px 0 0;
+  border:1.5px solid var(--border);border-bottom:none;
+  background:#f0eeff;color:var(--muted);font-size:13px;
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+  position:relative;top:2px;user-select:none
+}
+.tab-btn.active{background:#fff;color:var(--text);font-weight:600;border-color:var(--c1);color:var(--c1)}
+.tab-btn:hover:not(.active){background:#e8e4ff}
+.add-tab-btn{
+  width:30px;height:30px;border-radius:50%;border:2px dashed var(--c1);
+  background:transparent;color:var(--c1);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;margin-left:4px;flex-shrink:0
+}
+.add-tab-btn:hover{background:var(--c1);color:#fff}
+
+/* PANELS */
+.panel{display:none;min-height:calc(100vh - 60px);padding:28px 16px}
+.panel.active{display:block}
+
+/* ---- TAB 1: COUNTRIES ---- */
+#tab-countries .picked-box{
+  background:#fff;border-radius:20px;border:2px solid var(--border);
+  padding:32px 20px;text-align:center;min-height:200px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;margin-bottom:20px;box-shadow:0 4px 24px rgba(127,119,221,.08);
+  position:relative;overflow:hidden
+}
+.picked-flag{font-size:clamp(64px,15vw,110px);line-height:1;transition:all .4s cubic-bezier(.34,1.56,.64,1)}
+.picked-name{font-size:clamp(22px,6vw,42px);font-weight:700;color:var(--c1)}
+.picked-meta{font-size:14px;color:var(--muted)}
+.confetti-wrap{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+
+.bubbles-wrap{
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  max-height:280px;overflow-y:auto;padding:4px;scrollbar-width:thin
+}
+.bubble{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 14px;border-radius:50px;
+  border:1.5px solid var(--border);background:#fff;
+  font-size:13px;cursor:pointer;transition:all .25s;
+  user-select:none;box-shadow:0 1px 4px rgba(0,0,0,.06)
+}
+.bubble:hover{border-color:var(--c3);background:#fff5f2;transform:scale(1.05)}
+.bubble.eliminating{
+  animation:popOut .4s ease forwards
+}
+@keyframes popOut{
+  0%{transform:scale(1);opacity:1}
+  40%{transform:scale(1.2);opacity:.8}
+  100%{transform:scale(0);opacity:0;width:0;padding:0;margin:0;border:0}
+}
+.bubble-flag{font-size:16px}
+.pool-info{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+
+/* ---- TAB 2: NUMBERS ---- */
+.num-big{
+  font-size:clamp(64px,18vw,110px);font-weight:700;
+  color:var(--c1);text-align:center;line-height:1;
+  transition:all .35s cubic-bezier(.34,1.56,.64,1)
+}
+.num-bubbles-wrap{
+  display:flex;flex-wrap:wrap;gap:6px;justify-content:center;
+  max-height:200px;overflow-y:auto;padding:4px
+}
+.num-bubble{
+  padding:5px 12px;border-radius:50px;
+  border:1.5px solid var(--border);background:#fff;
+  font-size:13px;cursor:pointer;transition:all .25s
+}
+.num-bubble:hover{border-color:var(--c3);background:#fff5f2;transform:scale(1.07)}
+.num-bubble.eliminating{animation:popOut .4s ease forwards}
+
+/* ---- TAB 3: WHEEL ---- */
+.wheel-container{position:relative;width:clamp(220px,70vw,320px);height:clamp(220px,70vw,320px);margin:0 auto}
+#wheelCanvas{width:100%;height:100%;border-radius:50%}
+.wheel-pointer{
+  position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+  width:0;height:0;
+  border-left:14px solid transparent;
+  border-right:14px solid transparent;
+  border-top:28px solid var(--c3);
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))
+}
+.wheel-result{
+  font-size:22px;font-weight:700;text-align:center;color:var(--c1);
+  min-height:36px;margin-top:8px
+}
+.wheel-list-editor{
+  width:100%;max-width:480px;margin:0 auto;
+  background:#fff;border-radius:16px;border:1.5px solid var(--border);
+  padding:16px
+}
+.wheel-item-row{
+  display:flex;align-items:center;gap:8px;margin-bottom:8px
+}
+.wheel-item-input{
+  flex:1;padding:7px 12px;border-radius:8px;
+  border:1.5px solid var(--border);font-size:14px;
+  outline:none;transition:border .2s
+}
+.wheel-item-input:focus{border-color:var(--c1)}
+.del-btn{
+  width:28px;height:28px;border-radius:50%;border:none;
+  background:#fff0ee;color:var(--c3);font-size:16px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .2s
+}
+.del-btn:hover{background:var(--c3);color:#fff}
+.add-item-row{display:flex;gap:8px;margin-top:8px}
+.add-item-input{
+  flex:1;padding:7px 12px;border-radius:8px;
+  border:1.5px dashed var(--c2);font-size:14px;outline:none
+}
+.add-item-btn{
+  padding:7px 16px;border-radius:8px;border:none;
+  background:var(--c2);color:#fff;font-size:14px;cursor:pointer;
+  font-weight:600;transition:all .2s
+}
+.add-item-btn:hover{opacity:.85}
+
+/* ---- TAB 4: MEMORY ---- */
+.mem-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:10px;max-width:360px;width:100%;margin:0 auto
+}
+.mem-card{
+  aspect-ratio:1;border-radius:12px;
+  border:2px solid var(--border);background:#f0eeff;
+  cursor:pointer;font-size:clamp(22px,6vw,32px);
+  display:flex;align-items:center;justify-content:center;
+  transition:all .3s;user-select:none
+}
+.mem-card:hover:not(.matched):not(.flipped){transform:scale(1.05);border-color:var(--c1)}
+.mem-card.flipped{background:#fff;border-color:var(--c1);transform:scale(1.05)}
+.mem-card.matched{background:#e8fdf4;border-color:var(--c2);cursor:default;opacity:.85}
+.mem-card.wrong{border-color:var(--c3)!important;animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* SHARED BUTTONS */
+.btn-main{
+  padding:10px 24px;border-radius:12px;border:none;
+  background:var(--c1);color:#fff;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px
+}
+.btn-main:hover{opacity:.87;transform:scale(1.04)}
+.btn-main:active{transform:scale(.97)}
+.btn-danger{background:var(--c3)}
+.btn-success{background:var(--c2)}
+.btn-ghost{background:transparent;color:var(--text);border:1.5px solid var(--border)}
+.btn-ghost:hover{background:var(--border)}
+
+/* SOUND TOGGLE */
+.sound-btn{
+  position:fixed;bottom:18px;right:18px;
+  width:44px;height:44px;border-radius:50%;
+  border:1.5px solid var(--border);background:#fff;
+  font-size:20px;cursor:pointer;
+  box-shadow:0 2px 12px rgba(0,0,0,.1);
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;z-index:200
+}
+.sound-btn:hover{transform:scale(1.1)}
+
+/* STATS MINI CARDS */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
+.stat-mini{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+.stat-mini .val{font-size:20px;font-weight:700;color:var(--c1)}
+.stat-mini .lbl{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* HISTORY CHIPS */
+.hist-chip{
+  display:inline-block;padding:3px 10px;border-radius:20px;
+  font-size:12px;background:#f0eeff;color:var(--c1);
+  border:1px solid #d0cbf5;margin:2px
+}
+
+/* NEW TAB PLACEHOLDER */
+.new-tab-placeholder{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;min-height:400px;
+  color:var(--muted);text-align:center
+}
+.new-tab-placeholder .big-icon{font-size:56px}
+
+/* RESPONSIVE */
+@media(max-width:576px){
+  .tabs-bar{padding:8px 10px 0}
+  .tab-btn{padding:6px 11px;font-size:12px}
+  .panel{padding:18px 10px}
+  .mem-grid{gap:7px}
+  .btn-main{padding:9px 16px;font-size:13px}
+}
+
+/* ---- TODO TAB ---- */
+.filter-pill{
+  padding:5px 14px;border-radius:99px;border:1.5px solid var(--border);
+  background:#fff;color:var(--muted);font-size:12px;font-weight:500;
+  cursor:pointer;transition:all .18s
+}
+.filter-pill.active,.filter-pill:hover{background:var(--c1);color:#fff;border-color:var(--c1)}
+.todo-item{
+  display:flex;align-items:center;gap:12px;
+  background:#fff;border-radius:14px;border:1.5px solid var(--border);
+  padding:12px 16px;transition:all .25s;position:relative;overflow:hidden
+}
+.todo-item:hover{border-color:var(--c1);box-shadow:0 2px 12px rgba(127,119,221,.1)}
+.todo-item.done{opacity:.6;background:#f9f9f9}
+.todo-item.done .todo-text{text-decoration:line-through;color:var(--muted)}
+.todo-item.priority-high{border-left:4px solid var(--c3)}
+.todo-item.priority-low{border-left:4px solid var(--c2)}
+.todo-item.priority-normal{border-left:4px solid var(--c1)}
+.todo-check{
+  width:22px;height:22px;border-radius:50%;border:2px solid var(--border);
+  flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:13px;transition:all .2s;background:#fff
+}
+.todo-check.checked{background:var(--c2);border-color:var(--c2);color:#fff}
+.todo-check:hover:not(.checked){border-color:var(--c2);background:#e8fdf4}
+.todo-text{flex:1;font-size:14px;color:var(--text);line-height:1.4;word-break:break-word}
+.todo-meta{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px}
+.todo-cat-badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:500}
+.todo-del{
+  width:26px;height:26px;border-radius:50%;border:none;background:transparent;
+  color:var(--muted);font-size:16px;cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;opacity:0
+}
+.todo-item:hover .todo-del{opacity:1}
+.todo-del:hover{background:#fff0ee;color:var(--c3)}
+.todo-item.removing{animation:slideOut .35s ease forwards}
+@keyframes slideOut{to{transform:translateX(110%);opacity:0;height:0;padding:0;margin:0}}
+.todo-item.adding{animation:slideIn .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slideIn{from{transform:translateX(-30px);opacity:0}to{transform:translateX(0);opacity:1}}
+.empty-todo{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty-todo .big{font-size:48px;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<div class="tabs-bar" id="tabsBar">
+  <button class="tab-btn active" onclick="switchTab('countries')" id="tb-countries">🌍 Countries</button>
+  <button class="tab-btn" onclick="switchTab('numbers')" id="tb-numbers">🎲 Numbers</button>
+  <button class="tab-btn" onclick="switchTab('wheel')" id="tb-wheel">🎡 Spin</button>
+  <button class="tab-btn" onclick="switchTab('memory')" id="tb-memory">🧠 Memory</button>
+  <button class="tab-btn" onclick="switchTab('todo')" id="tb-todo">✅ To-Do</button>
+  <button class="add-tab-btn" id="addTabBtn" onclick="addNewTab()" title="Add tab">+</button>
+</div>
+
+<!-- TAB: COUNTRIES -->
+<div class="panel active" id="panel-countries">
+  <div style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+    <div class="picked-box" id="pickedBox">
+      <div class="confetti-wrap" id="confettiWrap"></div>
+      <div class="picked-flag" id="pickedFlag">🌍</div>
+      <div class="picked-name" id="pickedName">Press Random!</div>
+      <div class="picked-meta" id="pickedMeta">Explore countries around the world</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <button class="btn-main" onclick="pickRandom()">🎲 Random</button>
+      <button class="btn-main btn-danger" onclick="eliminateCurrentAndRandom()">💥 Eliminate & Random</button>
+      <button class="btn-main btn-ghost" onclick="resetCountries()">↺ Reset</button>
+    </div>
+    <div class="pool-info" id="poolInfo">50 countries in pool · 0 eliminated</div>
+    <div style="font-size:13px;color:var(--muted);text-align:center">Click a bubble to eliminate it directly</div>
+    <div class="bubbles-wrap" id="bubblesWrap"></div>
+  </div>
+</div>
+
+<!-- TAB: NUMBERS -->
+<div class="panel" id="panel-numbers">
+  <div style="max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+    <div style="background:#fff;border-radius:20px;border:2px solid var(--border);padding:28px 20px;text-align:center">
+      <div class="num-big" id="numBig">?</div>
+      <div style="font-size:14px;color:var(--muted);margin-top:6px" id="numLabel">Generate a number below</div>
+    </div>
+    <div style="background:#fff;border-radius:16px;border:1.5px solid var(--border);padding:16px">
+      <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px">Generate from range:</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input type="number" id="numMin" value="1" min="0" max="9999"
+          style="width:90px;padding:8px;border-radius:8px;border:1.5px solid var(--border);font-size:15px;text-align:center">
+        <span style="color:var(--muted)">to</span>
+        <input type="number" id="numMax" value="100" min="1" max="10000"
+          style="width:90px;padding:8px;border-radius:8px;border:1.5px solid var(--border);font-size:15px;text-align:center">
+        <button class="btn-main btn-success" style="padding:8px 16px;font-size:13px" onclick="buildNumPool()">Build List</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Builds a pool of all integers in range — eliminate them one by one</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <button class="btn-main" onclick="numRandom()">🎲 Random</button>
+      <button class="btn-main btn-danger" onclick="numEliminateRandom()">💥 Eliminate & Next</button>
+      <button class="btn-main btn-ghost" onclick="resetNumbers()">↺ Reset</button>
+    </div>
+    <div class="stats-row" id="numStatsRow">
+      <div class="stat-mini"><div class="val" id="sCount">0</div><div class="lbl">Generated</div></div>
+      <div class="stat-mini"><div class="val" id="sMin">—</div><div class="lbl">Lowest</div></div>
+      <div class="stat-mini"><div class="val" id="sMax">—</div><div class="lbl">Highest</div></div>
+      <div class="stat-mini"><div class="val" id="sAvg">—</div><div class="lbl">Average</div></div>
+      <div class="stat-mini"><div class="val" id="sPool">—</div><div class="lbl">In pool</div></div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);text-align:center">Click a number bubble to eliminate it</div>
+    <div class="num-bubbles-wrap" id="numBubblesWrap"></div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px" id="histWrap"></div>
+  </div>
+</div>
+
+<!-- TAB: WHEEL -->
+<div class="panel" id="panel-wheel">
+  <div style="max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:18px">
+    <div class="wheel-container">
+      <div class="wheel-pointer"></div>
+      <canvas id="wheelCanvas" width="320" height="320"></canvas>
+    </div>
+    <div class="wheel-result" id="wheelResult">Spin the wheel!</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn-main" onclick="doSpin()">🎡 Spin!</button>
+      <button class="btn-main btn-danger" id="wheelElimBtn" onclick="eliminateWheelResult()" style="display:none">💥 Eliminate Result</button>
+    </div>
+    <div class="wheel-list-editor">
+      <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px">Edit wheel items:</div>
+      <div id="wheelItemsList"></div>
+      <div class="add-item-row">
+        <input class="add-item-input" id="newItemInput" placeholder="Add new item..." onkeydown="if(event.key==='Enter')addWheelItem()">
+        <button class="add-item-btn" onclick="addWheelItem()">+ Add</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: MEMORY -->
+<div class="panel" id="panel-memory">
+  <div style="max-width:420px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:16px">
+    <div style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center">
+      <div class="stat-mini"><div class="val" id="memMoves">0</div><div class="lbl">Moves</div></div>
+      <div class="stat-mini"><div class="val" id="memPairs">0/8</div><div class="lbl">Pairs</div></div>
+      <div class="stat-mini"><div class="val" id="memTime">0s</div><div class="lbl">Time</div></div>
+    </div>
+    <div class="mem-grid" id="memGrid"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn-main btn-success" onclick="startMemory()">↺ New Game</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);text-align:center">Match the flag pairs!</div>
+  </div>
+</div>
+
+
+<!-- TAB: TODO -->
+<div class="panel" id="panel-todo">
+  <div style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:20px">
+
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div>
+        <div style="font-size:24px;font-weight:700;color:var(--c1)">✅ My To-Do List</div>
+        <div style="font-size:13px;color:var(--muted)" id="todoSummary">No tasks yet</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-main btn-ghost" style="padding:7px 14px;font-size:13px" onclick="clearCompleted()">🗑 Clear done</button>
+        <button class="btn-main btn-ghost" style="padding:7px 14px;font-size:13px" onclick="clearAll()">✕ Clear all</button>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div style="background:var(--border);border-radius:99px;height:8px;overflow:hidden">
+      <div id="todoProgress" style="height:100%;background:linear-gradient(90deg,var(--c1),var(--c2));border-radius:99px;width:0%;transition:width .4s ease"></div>
+    </div>
+
+    <!-- Add input -->
+    <div style="background:#fff;border-radius:16px;border:2px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:10px">
+      <input id="todoInput" placeholder="✍️  What needs to be done?" maxlength="120"
+        style="width:100%;padding:12px 16px;border-radius:10px;border:1.5px solid var(--border);font-size:15px;outline:none;transition:border .2s"
+        onfocus="this.style.borderColor='var(--c1)'" onblur="this.style.borderColor='var(--border)'"
+        onkeydown="if(event.key==='Enter')addTodo()">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="todoPriority" style="padding:7px 12px;border-radius:8px;border:1.5px solid var(--border);font-size:13px;outline:none;cursor:pointer">
+          <option value="normal">📌 Normal</option>
+          <option value="high">🔥 High priority</option>
+          <option value="low">🌿 Low priority</option>
+        </select>
+        <select id="todoCategory" style="padding:7px 12px;border-radius:8px;border:1.5px solid var(--border);font-size:13px;outline:none;cursor:pointer">
+          <option value="general">📋 General</option>
+          <option value="work">💼 Work</option>
+          <option value="personal">👤 Personal</option>
+          <option value="shopping">🛒 Shopping</option>
+          <option value="health">💪 Health</option>
+        </select>
+        <button class="btn-main" style="padding:9px 20px;font-size:14px;margin-left:auto" onclick="addTodo()">+ Add Task</button>
+      </div>
+    </div>
+
+    <!-- Filter pills -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="filter-pill active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-pill" onclick="setFilter('active',this)">Active</button>
+      <button class="filter-pill" onclick="setFilter('done',this)">Done</button>
+      <button class="filter-pill" onclick="setFilter('high',this)">🔥 High</button>
+      <button class="filter-pill" onclick="setFilter('work',this)">💼 Work</button>
+      <button class="filter-pill" onclick="setFilter('personal',this)">👤 Personal</button>
+    </div>
+
+    <!-- Tasks list -->
+    <div id="todoList" style="display:flex;flex-direction:column;gap:8px;min-height:80px"></div>
+
+  </div>
+</div>
+
+
+<button class="sound-btn" id="soundBtn" onclick="toggleSound()" title="Toggle sound">🔊</button>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ===== AUDIO =====
+let soundOn = true;
+let audioCtx;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(freq,dur,type='sine',vol=0.25,endFreq=null){
+  try{
+    const c=getCtx(),o=c.createOscillator(),g=c.createGain();
+    o.connect(g);g.connect(c.destination);
+    o.type=type;o.frequency.setValueAtTime(freq,c.currentTime);
+    if(endFreq)o.frequency.exponentialRampToValueAtTime(endFreq,c.currentTime+dur);
+    g.gain.setValueAtTime(vol,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+dur);
+    o.start();o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sndPop(){if(soundOn)playTone(520,.2,'sine',.22,900);}
+function sndElim(){if(soundOn)playTone(300,.3,'sawtooth',.18,80);}
+function sndWin(){
+  if(!soundOn)return;
+  [[520,0],[660,.1],[780,.2],[1040,.35]].forEach(([f,t])=>{
+    setTimeout(()=>playTone(f,.3,'sine',.18),t*1000);
+  });
+}
+function sndFlip(){if(soundOn)playTone(440,.1,'sine',.12);}
+function toggleSound(){soundOn=!soundOn;document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇';}
+
+// ===== TABS =====
+let activeTab='countries';
+let customTabCount=0;
+function switchTab(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.getElementById('tb-'+id).classList.add('active');
+  activeTab=id;
+  if(id==='wheel')drawWheel();
+}
+function addNewTab(){
+  const rawName = prompt('Tab name? (emoji + name e.g. 🎯 Goals)');
+  if(!rawName||!rawName.trim()) return;
+  customTabCount++;
+  const id='custom'+customTabCount;
+  const label=rawName.trim();
+  const bar=document.getElementById('tabsBar');
+  const btn=document.createElement('button');
+  btn.className='tab-btn';btn.id='tb-'+id;btn.textContent=label;
+  btn.onclick=()=>switchTab(id);
+  bar.insertBefore(btn,document.getElementById('addTabBtn'));
+  const panel=document.createElement('div');
+  panel.className='panel';panel.id='panel-'+id;
+  panel.innerHTML=`<div class="new-tab-placeholder">
+    <div class="big-icon" style="font-size:56px">${[...label][0]}</div>
+    <div style="font-size:20px;font-weight:700;color:var(--c1)">${label}</div>
+    <div style="font-size:14px;color:var(--muted)">Empty tab — your content goes here</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <button class="btn-main btn-ghost" onclick="switchTab('countries')">🌍 Countries</button>
+      <button class="btn-main btn-ghost" onclick="switchTab('todo')">✅ To-Do</button>
+      <button class="btn-main btn-ghost" onclick="switchTab('wheel')">🎡 Wheel</button>
+    </div>
+  </div>`;
+  // Insert panel right after tabsBar
+  bar.parentNode.insertBefore(panel, bar.nextSibling);
+  switchTab(id);sndPop();
+}
+
+// ===== COUNTRIES =====
+const ALL_COUNTRIES=[
+  {n:"Afghanistan",f:"🇦🇫",c:"Kabul",r:"Asia"},
+  {n:"Albania",f:"🇦🇱",c:"Tirana",r:"Europe"},
+  {n:"Algeria",f:"🇩🇿",c:"Algiers",r:"Africa"},
+  {n:"Andorra",f:"🇦🇩",c:"Andorra la Vella",r:"Europe"},
+  {n:"Angola",f:"🇦🇴",c:"Luanda",r:"Africa"},
+  {n:"Antigua and Barbuda",f:"🇦🇬",c:"St. John's",r:"Americas"},
+  {n:"Argentina",f:"🇦🇷",c:"Buenos Aires",r:"Americas"},
+  {n:"Armenia",f:"🇦🇲",c:"Yerevan",r:"Asia"},
+  {n:"Australia",f:"🇦🇺",c:"Canberra",r:"Oceania"},
+  {n:"Austria",f:"🇦🇹",c:"Vienna",r:"Europe"},
+  {n:"Azerbaijan",f:"🇦🇿",c:"Baku",r:"Asia"},
+  {n:"Bahamas",f:"🇧🇸",c:"Nassau",r:"Americas"},
+  {n:"Bahrain",f:"🇧🇭",c:"Manama",r:"Asia"},
+  {n:"Bangladesh",f:"🇧🇩",c:"Dhaka",r:"Asia"},
+  {n:"Barbados",f:"🇧🇧",c:"Bridgetown",r:"Americas"},
+  {n:"Belarus",f:"🇧🇾",c:"Minsk",r:"Europe"},
+  {n:"Belgium",f:"🇧🇪",c:"Brussels",r:"Europe"},
+  {n:"Belize",f:"🇧🇿",c:"Belmopan",r:"Americas"},
+  {n:"Benin",f:"🇧🇯",c:"Porto-Novo",r:"Africa"},
+  {n:"Bhutan",f:"🇧🇹",c:"Thimphu",r:"Asia"},
+  {n:"Bolivia",f:"🇧🇴",c:"Sucre",r:"Americas"},
+  {n:"Bosnia and Herzegovina",f:"🇧🇦",c:"Sarajevo",r:"Europe"},
+  {n:"Botswana",f:"🇧🇼",c:"Gaborone",r:"Africa"},
+  {n:"Brazil",f:"🇧🇷",c:"Brasília",r:"Americas"},
+  {n:"Brunei",f:"🇧🇳",c:"Bandar Seri Begawan",r:"Asia"},
+  {n:"Bulgaria",f:"🇧🇬",c:"Sofia",r:"Europe"},
+  {n:"Burkina Faso",f:"🇧🇫",c:"Ouagadougou",r:"Africa"},
+  {n:"Burundi",f:"🇧🇮",c:"Gitega",r:"Africa"},
+  {n:"Cabo Verde",f:"🇨🇻",c:"Praia",r:"Africa"},
+  {n:"Cambodia",f:"🇰🇭",c:"Phnom Penh",r:"Asia"},
+  {n:"Cameroon",f:"🇨🇲",c:"Yaoundé",r:"Africa"},
+  {n:"Canada",f:"🇨🇦",c:"Ottawa",r:"Americas"},
+  {n:"Central African Republic",f:"🇨🇫",c:"Bangui",r:"Africa"},
+  {n:"Chad",f:"🇹🇩",c:"N'Djamena",r:"Africa"},
+  {n:"Chile",f:"🇨🇱",c:"Santiago",r:"Americas"},
+  {n:"China",f:"🇨🇳",c:"Beijing",r:"Asia"},
+  {n:"Colombia",f:"🇨🇴",c:"Bogotá",r:"Americas"},
+  {n:"Comoros",f:"🇰🇲",c:"Moroni",r:"Africa"},
+  {n:"Congo",f:"🇨🇬",c:"Brazzaville",r:"Africa"},
+  {n:"DR Congo",f:"🇨🇩",c:"Kinshasa",r:"Africa"},
+  {n:"Costa Rica",f:"🇨🇷",c:"San José",r:"Americas"},
+  {n:"Croatia",f:"🇭🇷",c:"Zagreb",r:"Europe"},
+  {n:"Cuba",f:"🇨🇺",c:"Havana",r:"Americas"},
+  {n:"Cyprus",f:"🇨🇾",c:"Nicosia",r:"Europe"},
+  {n:"Czechia",f:"🇨🇿",c:"Prague",r:"Europe"},
+  {n:"Denmark",f:"🇩🇰",c:"Copenhagen",r:"Europe"},
+  {n:"Djibouti",f:"🇩🇯",c:"Djibouti",r:"Africa"},
+  {n:"Dominica",f:"🇩🇲",c:"Roseau",r:"Americas"},
+  {n:"Dominican Republic",f:"🇩🇴",c:"Santo Domingo",r:"Americas"},
+  {n:"Ecuador",f:"🇪🇨",c:"Quito",r:"Americas"},
+  {n:"Egypt",f:"🇪🇬",c:"Cairo",r:"Africa"},
+  {n:"El Salvador",f:"🇸🇻",c:"San Salvador",r:"Americas"},
+  {n:"Equatorial Guinea",f:"🇬🇶",c:"Malabo",r:"Africa"},
+  {n:"Eritrea",f:"🇪🇷",c:"Asmara",r:"Africa"},
+  {n:"Estonia",f:"🇪🇪",c:"Tallinn",r:"Europe"},
+  {n:"Eswatini",f:"🇸🇿",c:"Mbabane",r:"Africa"},
+  {n:"Ethiopia",f:"🇪🇹",c:"Addis Ababa",r:"Africa"},
+  {n:"Fiji",f:"🇫🇯",c:"Suva",r:"Oceania"},
+  {n:"Finland",f:"🇫🇮",c:"Helsinki",r:"Europe"},
+  {n:"France",f:"🇫🇷",c:"Paris",r:"Europe"},
+  {n:"Gabon",f:"🇬🇦",c:"Libreville",r:"Africa"},
+  {n:"Gambia",f:"🇬🇲",c:"Banjul",r:"Africa"},
+  {n:"Georgia",f:"🇬🇪",c:"Tbilisi",r:"Asia"},
+  {n:"Germany",f:"🇩🇪",c:"Berlin",r:"Europe"},
+  {n:"Ghana",f:"🇬🇭",c:"Accra",r:"Africa"},
+  {n:"Greece",f:"🇬🇷",c:"Athens",r:"Europe"},
+  {n:"Grenada",f:"🇬🇩",c:"St. George's",r:"Americas"},
+  {n:"Guatemala",f:"🇬🇹",c:"Guatemala City",r:"Americas"},
+  {n:"Guinea",f:"🇬🇳",c:"Conakry",r:"Africa"},
+  {n:"Guinea-Bissau",f:"🇬🇼",c:"Bissau",r:"Africa"},
+  {n:"Guyana",f:"🇬🇾",c:"Georgetown",r:"Americas"},
+  {n:"Haiti",f:"🇭🇹",c:"Port-au-Prince",r:"Americas"},
+  {n:"Honduras",f:"🇭🇳",c:"Tegucigalpa",r:"Americas"},
+  {n:"Hungary",f:"🇭🇺",c:"Budapest",r:"Europe"},
+  {n:"Iceland",f:"🇮🇸",c:"Reykjavik",r:"Europe"},
+  {n:"India",f:"🇮🇳",c:"New Delhi",r:"Asia"},
+  {n:"Indonesia",f:"🇮🇩",c:"Jakarta",r:"Asia"},
+  {n:"Iran",f:"🇮🇷",c:"Tehran",r:"Asia"},
+  {n:"Iraq",f:"🇮🇶",c:"Baghdad",r:"Asia"},
+  {n:"Ireland",f:"🇮🇪",c:"Dublin",r:"Europe"},
+  {n:"Israel",f:"🇮🇱",c:"Jerusalem",r:"Asia"},
+  {n:"Italy",f:"🇮🇹",c:"Rome",r:"Europe"},
+  {n:"Ivory Coast",f:"🇨🇮",c:"Yamoussoukro",r:"Africa"},
+  {n:"Jamaica",f:"🇯🇲",c:"Kingston",r:"Americas"},
+  {n:"Japan",f:"🇯🇵",c:"Tokyo",r:"Asia"},
+  {n:"Jordan",f:"🇯🇴",c:"Amman",r:"Asia"},
+  {n:"Kazakhstan",f:"🇰🇿",c:"Astana",r:"Asia"},
+  {n:"Kenya",f:"🇰🇪",c:"Nairobi",r:"Africa"},
+  {n:"Kiribati",f:"🇰🇮",c:"Tarawa",r:"Oceania"},
+  {n:"Kuwait",f:"🇰🇼",c:"Kuwait City",r:"Asia"},
+  {n:"Kyrgyzstan",f:"🇰🇬",c:"Bishkek",r:"Asia"},
+  {n:"Laos",f:"🇱🇦",c:"Vientiane",r:"Asia"},
+  {n:"Latvia",f:"🇱🇻",c:"Riga",r:"Europe"},
+  {n:"Lebanon",f:"🇱🇧",c:"Beirut",r:"Asia"},
+  {n:"Lesotho",f:"🇱🇸",c:"Maseru",r:"Africa"},
+  {n:"Liberia",f:"🇱🇷",c:"Monrovia",r:"Africa"},
+  {n:"Libya",f:"🇱🇾",c:"Tripoli",r:"Africa"},
+  {n:"Liechtenstein",f:"🇱🇮",c:"Vaduz",r:"Europe"},
+  {n:"Lithuania",f:"🇱🇹",c:"Vilnius",r:"Europe"},
+  {n:"Luxembourg",f:"🇱🇺",c:"Luxembourg",r:"Europe"},
+  {n:"Madagascar",f:"🇲🇬",c:"Antananarivo",r:"Africa"},
+  {n:"Malawi",f:"🇲🇼",c:"Lilongwe",r:"Africa"},
+  {n:"Malaysia",f:"🇲🇾",c:"Kuala Lumpur",r:"Asia"},
+  {n:"Maldives",f:"🇲🇻",c:"Malé",r:"Asia"},
+  {n:"Mali",f:"🇲🇱",c:"Bamako",r:"Africa"},
+  {n:"Malta",f:"🇲🇹",c:"Valletta",r:"Europe"},
+  {n:"Marshall Islands",f:"🇲🇭",c:"Majuro",r:"Oceania"},
+  {n:"Mauritania",f:"🇲🇷",c:"Nouakchott",r:"Africa"},
+  {n:"Mauritius",f:"🇲🇺",c:"Port Louis",r:"Africa"},
+  {n:"Mexico",f:"🇲🇽",c:"Mexico City",r:"Americas"},
+  {n:"Micronesia",f:"🇫🇲",c:"Palikir",r:"Oceania"},
+  {n:"Moldova",f:"🇲🇩",c:"Chișinău",r:"Europe"},
+  {n:"Monaco",f:"🇲🇨",c:"Monaco",r:"Europe"},
+  {n:"Mongolia",f:"🇲🇳",c:"Ulaanbaatar",r:"Asia"},
+  {n:"Montenegro",f:"🇲🇪",c:"Podgorica",r:"Europe"},
+  {n:"Morocco",f:"🇲🇦",c:"Rabat",r:"Africa"},
+  {n:"Mozambique",f:"🇲🇿",c:"Maputo",r:"Africa"},
+  {n:"Myanmar",f:"🇲🇲",c:"Naypyidaw",r:"Asia"},
+  {n:"Namibia",f:"🇳🇦",c:"Windhoek",r:"Africa"},
+  {n:"Nauru",f:"🇳🇷",c:"Yaren",r:"Oceania"},
+  {n:"Nepal",f:"🇳🇵",c:"Kathmandu",r:"Asia"},
+  {n:"Netherlands",f:"🇳🇱",c:"Amsterdam",r:"Europe"},
+  {n:"New Zealand",f:"🇳🇿",c:"Wellington",r:"Oceania"},
+  {n:"Nicaragua",f:"🇳🇮",c:"Managua",r:"Americas"},
+  {n:"Niger",f:"🇳🇪",c:"Niamey",r:"Africa"},
+  {n:"Nigeria",f:"🇳🇬",c:"Abuja",r:"Africa"},
+  {n:"North Korea",f:"🇰🇵",c:"Pyongyang",r:"Asia"},
+  {n:"North Macedonia",f:"🇲🇰",c:"Skopje",r:"Europe"},
+  {n:"Norway",f:"🇳🇴",c:"Oslo",r:"Europe"},
+  {n:"Oman",f:"🇴🇲",c:"Muscat",r:"Asia"},
+  {n:"Pakistan",f:"🇵🇰",c:"Islamabad",r:"Asia"},
+  {n:"Palau",f:"🇵🇼",c:"Ngerulmud",r:"Oceania"},
+  {n:"Palestine",f:"🇵🇸",c:"Ramallah",r:"Asia"},
+  {n:"Panama",f:"🇵🇦",c:"Panama City",r:"Americas"},
+  {n:"Papua New Guinea",f:"🇵🇬",c:"Port Moresby",r:"Oceania"},
+  {n:"Paraguay",f:"🇵🇾",c:"Asunción",r:"Americas"},
+  {n:"Peru",f:"🇵🇪",c:"Lima",r:"Americas"},
+  {n:"Philippines",f:"🇵🇭",c:"Manila",r:"Asia"},
+  {n:"Poland",f:"🇵🇱",c:"Warsaw",r:"Europe"},
+  {n:"Portugal",f:"🇵🇹",c:"Lisbon",r:"Europe"},
+  {n:"Qatar",f:"🇶🇦",c:"Doha",r:"Asia"},
+  {n:"Romania",f:"🇷🇴",c:"Bucharest",r:"Europe"},
+  {n:"Russia",f:"🇷🇺",c:"Moscow",r:"Eurasia"},
+  {n:"Rwanda",f:"🇷🇼",c:"Kigali",r:"Africa"},
+  {n:"Saint Kitts and Nevis",f:"🇰🇳",c:"Basseterre",r:"Americas"},
+  {n:"Saint Lucia",f:"🇱🇨",c:"Castries",r:"Americas"},
+  {n:"Saint Vincent and the Grenadines",f:"🇻🇨",c:"Kingstown",r:"Americas"},
+  {n:"Samoa",f:"🇼🇸",c:"Apia",r:"Oceania"},
+  {n:"San Marino",f:"🇸🇲",c:"San Marino",r:"Europe"},
+  {n:"Sao Tome and Principe",f:"🇸🇹",c:"São Tomé",r:"Africa"},
+  {n:"Saudi Arabia",f:"🇸🇦",c:"Riyadh",r:"Asia"},
+  {n:"Senegal",f:"🇸🇳",c:"Dakar",r:"Africa"},
+  {n:"Serbia",f:"🇷🇸",c:"Belgrade",r:"Europe"},
+  {n:"Seychelles",f:"🇸🇨",c:"Victoria",r:"Africa"},
+  {n:"Sierra Leone",f:"🇸🇱",c:"Freetown",r:"Africa"},
+  {n:"Singapore",f:"🇸🇬",c:"Singapore",r:"Asia"},
+  {n:"Slovakia",f:"🇸🇰",c:"Bratislava",r:"Europe"},
+  {n:"Slovenia",f:"🇸🇮",c:"Ljubljana",r:"Europe"},
+  {n:"Solomon Islands",f:"🇸🇧",c:"Honiara",r:"Oceania"},
+  {n:"Somalia",f:"🇸🇴",c:"Mogadishu",r:"Africa"},
+  {n:"South Africa",f:"🇿🇦",c:"Pretoria",r:"Africa"},
+  {n:"South Korea",f:"🇰🇷",c:"Seoul",r:"Asia"},
+  {n:"South Sudan",f:"🇸🇸",c:"Juba",r:"Africa"},
+  {n:"Spain",f:"🇪🇸",c:"Madrid",r:"Europe"},
+  {n:"Sri Lanka",f:"🇱🇰",c:"Sri Jayawardenepura Kotte",r:"Asia"},
+  {n:"Sudan",f:"🇸🇩",c:"Khartoum",r:"Africa"},
+  {n:"Suriname",f:"🇸🇷",c:"Paramaribo",r:"Americas"},
+  {n:"Sweden",f:"🇸🇪",c:"Stockholm",r:"Europe"},
+  {n:"Switzerland",f:"🇨🇭",c:"Bern",r:"Europe"},
+  {n:"Syria",f:"🇸🇾",c:"Damascus",r:"Asia"},
+  {n:"Tajikistan",f:"🇹🇯",c:"Dushanbe",r:"Asia"},
+  {n:"Tanzania",f:"🇹🇿",c:"Dodoma",r:"Africa"},
+  {n:"Thailand",f:"🇹🇭",c:"Bangkok",r:"Asia"},
+  {n:"Timor-Leste",f:"🇹🇱",c:"Dili",r:"Asia"},
+  {n:"Togo",f:"🇹🇬",c:"Lomé",r:"Africa"},
+  {n:"Tonga",f:"🇹🇴",c:"Nuku'alofa",r:"Oceania"},
+  {n:"Trinidad and Tobago",f:"🇹🇹",c:"Port of Spain",r:"Americas"},
+  {n:"Tunisia",f:"🇹🇳",c:"Tunis",r:"Africa"},
+  {n:"Turkey",f:"🇹🇷",c:"Ankara",r:"Eurasia"},
+  {n:"Turkmenistan",f:"🇹🇲",c:"Ashgabat",r:"Asia"},
+  {n:"Tuvalu",f:"🇹🇻",c:"Funafuti",r:"Oceania"},
+  {n:"Uganda",f:"🇺🇬",c:"Kampala",r:"Africa"},
+  {n:"Ukraine",f:"🇺🇦",c:"Kyiv",r:"Europe"},
+  {n:"United Arab Emirates",f:"🇦🇪",c:"Abu Dhabi",r:"Asia"},
+  {n:"United Kingdom",f:"🇬🇧",c:"London",r:"Europe"},
+  {n:"United States",f:"🇺🇸",c:"Washington D.C.",r:"Americas"},
+  {n:"Uruguay",f:"🇺🇾",c:"Montevideo",r:"Americas"},
+  {n:"Uzbekistan",f:"🇺🇿",c:"Tashkent",r:"Asia"},
+  {n:"Vanuatu",f:"🇻🇺",c:"Port Vila",r:"Oceania"},
+  {n:"Vatican City",f:"🇻🇦",c:"Vatican City",r:"Europe"},
+  {n:"Venezuela",f:"🇻🇪",c:"Caracas",r:"Americas"},
+  {n:"Vietnam",f:"🇻🇳",c:"Hanoi",r:"Asia"},
+  {n:"Yemen",f:"🇾🇪",c:"Sana'a",r:"Asia"},
+  {n:"Zambia",f:"🇿🇲",c:"Lusaka",r:"Africa"},
+  {n:"Zimbabwe",f:"🇿🇼",c:"Harare",r:"Africa"}
+];
+let countryPool=[...ALL_COUNTRIES];
+let currentCountry=null;
+
+function renderBubbles(){
+  const wrap=document.getElementById('bubblesWrap');
+  wrap.innerHTML='';
+  countryPool.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='bubble';
+    b.dataset.name=c.n;
+    b.innerHTML=`<span class="bubble-flag">${c.f}</span><span>${c.n}</span>`;
+    b.onclick=()=>eliminateByName(c.n,b);
+    wrap.appendChild(b);
+  });
+  document.getElementById('poolInfo').textContent=
+    countryPool.length+' in pool · '+(ALL_COUNTRIES.length-countryPool.length)+' eliminated';
+}
+
+function showCountry(c){
+  if(!c)return;
+  currentCountry=c;
+  const flag=document.getElementById('pickedFlag');
+  const name=document.getElementById('pickedName');
+  const meta=document.getElementById('pickedMeta');
+  flag.style.transform='scale(0)';flag.style.opacity='0';
+  name.style.opacity='0';
+  setTimeout(()=>{
+    flag.textContent=c.f;name.textContent=c.n;
+    meta.textContent='Capital: '+c.c+' · '+c.r;
+    flag.style.transform='scale(1)';flag.style.opacity='1';
+    flag.style.transition='all .45s cubic-bezier(.34,1.56,.64,1)';
+    name.style.opacity='1';name.style.transition='opacity .3s .08s';
+    spawnConfetti();sndPop();
+  },120);
+}
+
+function pickRandom(){
+  if(!countryPool.length){alert('All eliminated! Resetting.');resetCountries();return;}
+  const c=countryPool[Math.floor(Math.random()*countryPool.length)];
+  showCountry(c);
+}
+
+function eliminateByName(name,btn){
+  const idx=countryPool.findIndex(c=>c.n===name);
+  if(idx<0)return;
+  if(btn){
+    btn.classList.add('eliminating');
+    setTimeout(()=>{
+      countryPool.splice(idx,1);
+      renderBubbles();
+      document.getElementById('poolInfo').textContent=
+        countryPool.length+' in pool · '+(ALL_COUNTRIES.length-countryPool.length)+' eliminated';
+    },400);
+  }else{
+    countryPool.splice(idx,1);
+    renderBubbles();
+  }
+  sndElim();
+}
+
+function eliminateCurrentAndRandom(){
+  if(currentCountry){
+    const btn=document.querySelector(`.bubble[data-name="${currentCountry.n}"]`);
+    eliminateByName(currentCountry.n,btn);
+  }
+  setTimeout(()=>{
+    if(!countryPool.length){
+      document.getElementById('pickedName').textContent='Pool empty! 😔';
+      document.getElementById('pickedFlag').textContent='';
+      document.getElementById('pickedMeta').textContent='Press Reset to start over';
+      return;
+    }
+    const c=countryPool[Math.floor(Math.random()*countryPool.length)];
+    showCountry(c);
+  },450);
+}
+
+function resetCountries(){
+  countryPool=[...ALL_COUNTRIES];currentCountry=null;
+  document.getElementById('pickedFlag').textContent='🌍';
+  document.getElementById('pickedName').textContent='Press Random!';
+  document.getElementById('pickedMeta').textContent='Explore countries around the world';
+  renderBubbles();sndWin();
+}
+
+function spawnConfetti(){
+  const wrap=document.getElementById('confettiWrap');wrap.innerHTML='';
+  const colors=['#7F77DD','#1D9E75','#D85A30','#D4537E','#EF9F27','#378ADD'];
+  for(let i=0;i<24;i++){
+    const d=document.createElement('div');
+    const s=Math.random()*9+5;
+    d.style.cssText=`position:absolute;width:${s}px;height:${s}px;
+      background:${colors[i%colors.length]};
+      left:${Math.random()*100}%;top:-20px;
+      border-radius:${Math.random()>.5?'50%':'2px'};
+      animation:cfall ${.5+Math.random()*.7}s ease-in ${Math.random()*.3}s forwards;
+      transform:rotate(${Math.random()*360}deg)`;
+    wrap.appendChild(d);
+  }
+  if(!document.getElementById('cstyle')){
+    const s=document.createElement('style');s.id='cstyle';
+    s.textContent='@keyframes cfall{to{top:110%;opacity:0;transform:rotate(720deg) translateX(30px)}}';
+    document.head.appendChild(s);
+  }
+}
+
+// ===== NUMBERS =====
+let numPool=[];
+let numHistory=[];
+let numStats={count:0,sum:0,min:Infinity,max:-Infinity};
+let currentNum=null;
+
+function buildNumPool(){
+  const mn=parseInt(document.getElementById('numMin').value)||1;
+  const mx=parseInt(document.getElementById('numMax').value)||100;
+  if(mn>=mx){alert('Min must be less than Max');return;}
+  if(mx-mn>500){alert('Max range is 500 numbers');return;}
+  numPool=[];
+  for(let i=mn;i<=mx;i++)numPool.push(i);
+  renderNumBubbles();sndPop();
+  document.getElementById('sPool').textContent=numPool.length;
+}
+
+function renderNumBubbles(){
+  const wrap=document.getElementById('numBubblesWrap');
+  wrap.innerHTML='';
+  numPool.forEach(n=>{
+    const b=document.createElement('button');
+    b.className='num-bubble';b.textContent=n;b.dataset.val=n;
+    b.onclick=()=>eliminateNum(n,b);
+    wrap.appendChild(b);
+  });
+  document.getElementById('sPool').textContent=numPool.length||'—';
+}
+
+function showNum(n){
+  currentNum=n;
+  const el=document.getElementById('numBig');
+  el.style.transform='scale(0.3)';el.style.opacity='0';
+  setTimeout(()=>{
+    el.textContent=n;
+    el.style.transform='scale(1)';el.style.opacity='1';
+    el.style.transition='all .35s cubic-bezier(.34,1.56,.64,1)';
+    document.getElementById('numLabel').textContent='Random number!';
+  },100);
+  numHistory.unshift(n);if(numHistory.length>10)numHistory.pop();
+  numStats.count++;numStats.sum+=n;
+  if(n<numStats.min)numStats.min=n;if(n>numStats.max)numStats.max=n;
+  updateNumStats();
+}
+
+function numRandom(){
+  if(numPool.length){
+    const n=numPool[Math.floor(Math.random()*numPool.length)];
+    showNum(n);sndPop();
+  }else{
+    const mn=parseInt(document.getElementById('numMin').value)||1;
+    const mx=parseInt(document.getElementById('numMax').value)||100;
+    const n=Math.floor(Math.random()*(mx-mn+1))+mn;
+    showNum(n);sndPop();
+  }
+}
+
+function eliminateNum(n,btn){
+  const idx=numPool.indexOf(n);
+  if(idx<0)return;
+  if(btn){
+    btn.classList.add('eliminating');
+    setTimeout(()=>{numPool.splice(idx,1);renderNumBubbles();},400);
+  }else{numPool.splice(idx,1);renderNumBubbles();}
+  sndElim();
+}
+
+function numEliminateRandom(){
+  if(currentNum!==null){
+    const btn=document.querySelector(`.num-bubble[data-val="${currentNum}"]`);
+    eliminateNum(currentNum,btn);
+  }
+  setTimeout(()=>{
+    if(!numPool.length){document.getElementById('numBig').textContent='∅';return;}
+    const n=numPool[Math.floor(Math.random()*numPool.length)];
+    showNum(n);sndElim();
+  },450);
+}
+
+function resetNumbers(){
+  numPool=[];numHistory=[];numStats={count:0,sum:0,min:Infinity,max:-Infinity};currentNum=null;
+  document.getElementById('numBig').textContent='?';
+  document.getElementById('numLabel').textContent='Generate a number below';
+  renderNumBubbles();updateNumStats();sndWin();
+}
+
+function updateNumStats(){
+  document.getElementById('sCount').textContent=numStats.count;
+  document.getElementById('sMin').textContent=numStats.count?numStats.min:'—';
+  document.getElementById('sMax').textContent=numStats.count?numStats.max:'—';
+  document.getElementById('sAvg').textContent=numStats.count?Math.round(numStats.sum/numStats.count):'—';
+  document.getElementById('sPool').textContent=numPool.length||'—';
+  const h=document.getElementById('histWrap');
+  h.innerHTML=numHistory.map(n=>`<span class="hist-chip">${n}</span>`).join('');
+}
+
+// ===== WHEEL =====
+const WCOLS=['#7F77DD','#1D9E75','#D85A30','#D4537E','#EF9F27','#378ADD','#639922','#993556','#BA7517','#185FA5'];
+let wheelItems=['Morocco','France','Japan','Brazil','Canada','Egypt','Germany','India','Spain','Italy'];
+let wheelAngle=0;let spinning=false;
+
+function renderWheelEditor(){
+  const list=document.getElementById('wheelItemsList');
+  list.innerHTML='';
+  wheelItems.forEach((item,i)=>{
+    const row=document.createElement('div');row.className='wheel-item-row';
+    row.innerHTML=`
+      <span style="width:18px;height:18px;border-radius:50%;background:${WCOLS[i%WCOLS.length]};flex-shrink:0;display:inline-block"></span>
+      <input class="wheel-item-input" value="${item}" oninput="wheelItems[${i}]=this.value;drawWheel()">
+      <button class="del-btn" onclick="removeWheelItem(${i})">✕</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function addWheelItem(){
+  const inp=document.getElementById('newItemInput');
+  const val=inp.value.trim();
+  if(!val)return;
+  wheelItems.push(val);inp.value='';
+  renderWheelEditor();drawWheel();sndPop();
+}
+
+function removeWheelItem(i){
+  if(wheelItems.length<=2){alert('Need at least 2 items');return;}
+  wheelItems.splice(i,1);
+  renderWheelEditor();drawWheel();sndElim();
+}
+
+function drawWheel(){
+  const canvas=document.getElementById('wheelCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const r=canvas.width/2,n=wheelItems.length,arc=2*Math.PI/n;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  wheelItems.forEach((item,i)=>{
+    const start=wheelAngle+i*arc-Math.PI/2;
+    ctx.beginPath();ctx.moveTo(r,r);ctx.arc(r,r,r-3,start,start+arc);ctx.closePath();
+    ctx.fillStyle=WCOLS[i%WCOLS.length];ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.save();ctx.translate(r,r);ctx.rotate(start+arc/2);
+    ctx.textAlign='right';ctx.fillStyle='rgba(255,255,255,0.95)';
+    const fs=Math.max(10,Math.min(15,110/n));ctx.font=`bold ${fs}px Segoe UI, sans-serif`;
+    const label=item.length>10?item.slice(0,9)+'…':item;
+    ctx.fillText(label,r-12,fs/3);ctx.restore();
+  });
+  ctx.beginPath();ctx.arc(r,r,22,0,2*Math.PI);
+  ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#e0dff5';ctx.lineWidth=2;ctx.stroke();
+}
+
+function doSpin(){
+  if(spinning)return;spinning=true;
+  document.getElementById('wheelResult').textContent='⏳ Spinning...';
+  const totalRot=Math.PI*2*(5+Math.random()*8),dur=3200;
+  const startA=wheelAngle,startT=performance.now();
+  sndWin();
+  function frame(t){
+    const el=Math.min((t-startT)/dur,1);
+    const ease=1-Math.pow(1-el,4);
+    wheelAngle=startA+totalRot*ease;drawWheel();
+    if(el<1){requestAnimationFrame(frame);}
+    else{
+      spinning=false;
+      const n=wheelItems.length,arc=2*Math.PI/n;
+      const norm=(((-wheelAngle)%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+      const idx=Math.floor(norm/arc)%n;
+      lastWheelResultIdx=idx;document.getElementById('wheelResult').textContent='🎯 '+wheelItems[idx]+'!';document.getElementById('wheelElimBtn').style.display='inline-flex';
+      sndWin();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ===== MEMORY =====
+const MEM_FLAGS=['🇲🇦','🇫🇷','🇯🇵','🇧🇷','🇨🇦','🇪🇬','🇩🇪','🇮🇳'];
+let memFlipped=[],memMatched=[],memLocked=false,memMoves=0,memPairs=0,memTimerInt=null,memSecs=0;
+
+function startMemory(){
+  clearInterval(memTimerInt);memSecs=0;memMoves=0;memPairs=0;
+  memFlipped=[];memMatched=[];memLocked=false;
+  document.getElementById('memMoves').textContent='0';
+  document.getElementById('memPairs').textContent='0/8';
+  document.getElementById('memTime').textContent='0s';
+  const pairs=[...MEM_FLAGS,...MEM_FLAGS].sort(()=>Math.random()-.5);
+  const grid=document.getElementById('memGrid');grid.innerHTML='';
+  pairs.forEach((emoji,i)=>{
+    const c=document.createElement('div');c.className='mem-card';
+    c.dataset.emoji=emoji;c.dataset.idx=i;
+    c.onclick=()=>flipMemCard(c);
+    grid.appendChild(c);
+  });
+  memTimerInt=setInterval(()=>{memSecs++;document.getElementById('memTime').textContent=memSecs+'s';},1000);
+}
+
+function flipMemCard(card){
+  if(memLocked||memFlipped.includes(card)||memMatched.includes(card))return;
+  card.textContent=card.dataset.emoji;card.classList.add('flipped');
+  memFlipped.push(card);sndFlip();
+  if(memFlipped.length===2){
+    memMoves++;document.getElementById('memMoves').textContent=memMoves;
+    memLocked=true;
+    if(memFlipped[0].dataset.emoji===memFlipped[1].dataset.emoji){
+      memFlipped.forEach(c=>{c.classList.add('matched');c.classList.remove('flipped');});
+      memMatched.push(...memFlipped);memFlipped=[];memLocked=false;
+      memPairs++;document.getElementById('memPairs').textContent=memPairs+'/8';
+      sndWin();
+      if(memPairs===8){
+        clearInterval(memTimerInt);
+        setTimeout(()=>alert(`🏆 You won!\n${memMoves} moves · ${memSecs} seconds`),200);
+      }
+    }else{
+      memFlipped.forEach(c=>c.classList.add('wrong'));
+      setTimeout(()=>{
+        memFlipped.forEach(c=>{c.textContent='';c.classList.remove('flipped','wrong');});
+        memFlipped=[];memLocked=false;
+      },950);
+    }
+  }
+}
+
+
+// Wheel eliminate result
+let lastWheelResultIdx = -1;
+function eliminateWheelResult(){
+  if(lastWheelResultIdx<0||lastWheelResultIdx>=wheelItems.length)return;
+  wheelItems.splice(lastWheelResultIdx,1);
+  if(wheelItems.length<2){document.getElementById('wheelElimBtn').style.display='none';}
+  document.getElementById('wheelResult').textContent='Eliminated! Spin again.';
+  renderWheelEditor();drawWheel();sndElim();
+  lastWheelResultIdx=-1;
+}
+
+// ===== INIT =====
+renderBubbles();
+pickRandom();
+setTimeout(()=>{renderWheelEditor();drawWheel();},100);
+startMemory();
+
+// ===== TODO =====
+let todos=[];
+let todoFilter='all';
+const CAT_COLORS={general:'#7F77DD',work:'#378ADD',personal:'#D4537E',shopping:'#EF9F27',health:'#1D9E75'};
+const CAT_LABELS={general:'📋 General',work:'💼 Work',personal:'👤 Personal',shopping:'🛒 Shopping',health:'💪 Health'};
+
+function addTodo(){
+  const inp=document.getElementById('todoInput');
+  const text=inp.value.trim();
+  if(!text)return;
+  const priority=document.getElementById('todoPriority').value;
+  const category=document.getElementById('todoCategory').value;
+  const todo={id:Date.now(),text,priority,category,done:false,date:new Date().toLocaleDateString()};
+  todos.unshift(todo);inp.value='';
+  renderTodos();sndPop();updateTodoSummary();
+}
+
+function toggleTodo(id){
+  const t=todos.find(t=>t.id===id);if(!t)return;
+  t.done=!t.done;
+  if(t.done)sndWin();else sndPop();
+  renderTodos();updateTodoSummary();
+}
+
+function deleteTodo(id){
+  const el=document.querySelector(`.todo-item[data-id="${id}"]`);
+  if(el){el.classList.add('removing');setTimeout(()=>{todos=todos.filter(t=>t.id!==id);renderTodos();updateTodoSummary();},350);}
+  else{todos=todos.filter(t=>t.id!==id);renderTodos();updateTodoSummary();}
+  sndElim();
+}
+
+function setFilter(f,btn){
+  todoFilter=f;
+  document.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  renderTodos();
+}
+
+function getFiltered(){
+  return todos.filter(t=>{
+    if(todoFilter==='all')return true;
+    if(todoFilter==='active')return !t.done;
+    if(todoFilter==='done')return t.done;
+    if(todoFilter==='high')return t.priority==='high';
+    if(todoFilter==='work')return t.category==='work';
+    if(todoFilter==='personal')return t.category==='personal';
+    return true;
+  });
+}
+
+function renderTodos(){
+  const list=document.getElementById('todoList');
+  const filtered=getFiltered();
+  if(!filtered.length){
+    list.innerHTML=`<div class="empty-todo"><div class="big">${todos.length?'🔍':'📝'}</div><div>${todos.length?'No tasks match this filter':'No tasks yet — add one above!'}</div></div>`;
+    return;
+  }
+  // Sort: high priority first, then undone before done
+  const sorted=[...filtered].sort((a,b)=>{
+    if(a.priority==='high'&&b.priority!=='high')return -1;
+    if(b.priority==='high'&&a.priority!=='high')return 1;
+    if(a.done&&!b.done)return 1;
+    if(!a.done&&b.done)return -1;
+    return 0;
+  });
+  list.innerHTML=sorted.map(t=>`
+    <div class="todo-item priority-${t.priority}${t.done?' done':''} adding" data-id="${t.id}">
+      <div class="todo-check${t.done?' checked':''}" onclick="toggleTodo(${t.id})">${t.done?'✓':''}</div>
+      <div style="flex:1;min-width:0">
+        <div class="todo-text">${escHtml(t.text)}</div>
+        <div class="todo-meta">
+          <span class="todo-cat-badge" style="background:${CAT_COLORS[t.category]}22;color:${CAT_COLORS[t.category]}">${CAT_LABELS[t.category]}</span>
+          ${t.priority==='high'?'<span style="color:var(--c3);font-size:11px">🔥 High priority</span>':''}
+          ${t.priority==='low'?'<span style="color:var(--c2);font-size:11px">🌿 Low</span>':''}
+          <span>${t.date}</span>
+        </div>
+      </div>
+      <button class="todo-del" onclick="deleteTodo(${t.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+function updateTodoSummary(){
+  const done=todos.filter(t=>t.done).length;
+  const total=todos.length;
+  document.getElementById('todoSummary').textContent=total?`${done}/${total} completed`:'No tasks yet';
+  document.getElementById('todoProgress').style.width=total?Math.round(done/total*100)+'%':'0%';
+}
+
+function clearCompleted(){if(!todos.filter(t=>t.done).length)return;todos=todos.filter(t=>!t.done);renderTodos();updateTodoSummary();sndElim();}
+function clearAll(){if(!todos.length)return;todos=[];renderTodos();updateTodoSummary();sndElim();}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Sample tasks to show on load
+todos=[
+  {id:1,text:'Try all the tabs in this explorer!',priority:'high',category:'general',done:false,date:new Date().toLocaleDateString()},
+  {id:2,text:'Spin the wheel and see where it lands',priority:'normal',category:'personal',done:false,date:new Date().toLocaleDateString()},
+  {id:3,text:'Find Morocco in the countries tab',priority:'low',category:'personal',done:true,date:new Date().toLocaleDateString()},
+];
+renderTodos();updateTodoSummary();
+
+</script>
+</body>
+</html>

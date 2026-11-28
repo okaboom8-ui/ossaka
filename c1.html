@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tanger — Escales Croisières 2025</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0b0f14;--surface:#111820;--card:#16202b;--border:#1e2e3d;
+  --blue:#1a8cff;--cyan:#00d4b8;--amber:#ffb300;--red:#ff4757;--green:#26de81;
+  --txt:#ddeeff;--muted:#4a6d8c;--white:#f0f8ff;
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:'Syne',sans-serif;}
+body{overflow-x:hidden;}
+
+.hdr{position:sticky;top:0;z-index:40;background:rgba(11,15,20,0.96);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;}
+.hdr-left{display:flex;align-items:center;gap:10px;}
+.hdr-title{font-size:18px;font-weight:800;color:var(--white);letter-spacing:-0.5px;line-height:1.1;}
+.hdr-sub{font-size:10px;color:var(--cyan);font-family:'JetBrains Mono',monospace;letter-spacing:2px;}
+.live-pill{display:flex;align-items:center;gap:5px;background:rgba(255,71,87,0.12);border:1px solid rgba(255,71,87,0.25);border-radius:20px;padding:5px 10px;font-size:10px;font-weight:700;color:var(--red);font-family:'JetBrains Mono',monospace;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+
+.months-wrap{overflow-x:auto;padding:14px 18px 0;scrollbar-width:none;display:flex;gap:8px;}
+.months-wrap::-webkit-scrollbar{display:none;}
+.m-btn{flex-shrink:0;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;transition:all .2s;}
+.m-btn:hover{color:var(--txt);border-color:var(--cyan);}
+.m-btn.active{background:var(--cyan);color:#000;border-color:var(--cyan);}
+
+.summary{display:flex;margin:14px 18px 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.sum-item{flex:1;padding:12px 8px;text-align:center;}
+.sum-item+.sum-item{border-left:1px solid var(--border);}
+.sum-num{font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--cyan);}
+.sum-lbl{font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:1px;text-transform:uppercase;}
+
+.list-wrap{padding:14px 18px 100px;}
+.day-group{margin-bottom:20px;}
+.day-label{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--muted);font-family:'JetBrains Mono',monospace;padding:6px 0 8px;border-bottom:1px solid var(--border);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+.day-count{background:var(--border);border-radius:10px;padding:2px 8px;font-size:9px;color:var(--txt);}
+
+.cruise-row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:8px;cursor:pointer;transition:border-color .2s,transform .15s;position:relative;overflow:hidden;}
+.cruise-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;}
+.cruise-row.st-in-port::before{background:var(--green);}
+.cruise-row.st-arriving::before{background:var(--amber);}
+.cruise-row.st-departed::before{background:var(--muted);}
+.cruise-row.st-future::before{background:var(--blue);}
+.cruise-row:hover{border-color:var(--cyan);transform:translateX(3px);}
+.ship-thumb{width:52px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--border);}
+.row-main{flex:1;min-width:0;}
+.row-name{font-size:15px;font-weight:700;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.row-company{font-size:11px;color:var(--muted);margin-top:1px;}
+.row-times{display:flex;gap:5px;margin-top:5px;align-items:center;flex-wrap:wrap;}
+.tb{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;}
+.tb-in{background:rgba(38,222,129,0.12);color:var(--green);}
+.tb-out{background:rgba(255,71,87,0.1);color:var(--red);}
+.tb-status-port{background:rgba(38,222,129,0.15);color:var(--green);}
+.tb-status-arr{background:rgba(255,179,0,0.12);color:var(--amber);}
+.tb-status-dep{background:rgba(74,109,140,0.15);color:var(--muted);}
+.tb-status-fut{background:rgba(26,140,255,0.1);color:#5aadff;}
+.row-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;}
+.pax-mini{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.chevron{color:var(--muted);font-size:18px;line-height:1;}
+
+/* PANEL */
+.panel-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(6px);z-index:100;opacity:0;pointer-events:none;transition:opacity .3s;display:flex;align-items:flex-end;}
+.panel-overlay.open{opacity:1;pointer-events:all;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;width:100%;max-width:520px;margin:0 auto;max-height:92vh;overflow-y:auto;transform:translateY(100%);transition:transform .35s cubic-bezier(.32,.72,0,1);}
+.panel-overlay.open .panel{transform:translateY(0);}
+.panel-img{width:100%;height:210px;object-fit:cover;border-radius:24px 24px 0 0;display:block;}
+.panel-img-fallback{width:100%;height:210px;border-radius:24px 24px 0 0;background:linear-gradient(135deg,#0d2033,#0a3040);display:flex;align-items:center;justify-content:center;font-size:72px;}
+.pb{padding:18px 20px 36px;}
+.ph{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px;}
+.p-name{font-size:26px;font-weight:800;color:var(--white);letter-spacing:-.5px;}
+.p-co{font-size:13px;color:var(--cyan);margin-bottom:3px;}
+.p-imo{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:16px;}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.ig{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 13px;}
+.ig-l{font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-bottom:3px;}
+.ig-v{font-size:15px;font-weight:700;color:var(--white);}
+.ig-v.cy{color:var(--cyan);font-family:'JetBrains Mono',monospace;}
+.ig-v.am{color:var(--amber);}
+.sec-t{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--cyan);margin-bottom:10px;font-family:'JetBrains Mono',monospace;}
+.pax-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.pax-c{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center;}
+.pax-n{font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;}
+.pax-n.b{color:#5aadff;}.pax-n.c{color:var(--cyan);}.pax-n.a{color:var(--amber);}
+.pax-l{font-size:9px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:1px;}
+.route-scroll{display:flex;align-items:center;overflow-x:auto;padding:4px 0 12px;margin-bottom:16px;scrollbar-width:none;}
+.route-scroll::-webkit-scrollbar{display:none;}
+.r-stop{display:flex;flex-direction:column;align-items:center;flex-shrink:0;min-width:68px;}
+.r-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.r-dot.done{background:var(--green);}
+.r-dot.here{background:var(--cyan);box-shadow:0 0 0 4px rgba(0,212,184,0.2);}
+.r-dot.future{background:var(--border);}
+.r-seg{width:24px;height:2px;flex-shrink:0;margin-bottom:28px;}
+.r-seg.done{background:var(--green);}
+.r-seg.other{background:var(--border);}
+.r-city{font-size:10px;color:var(--txt);margin-top:5px;text-align:center;font-weight:600;}
+.r-date{font-size:8px;color:var(--muted);text-align:center;font-family:'JetBrains Mono',monospace;}
+.gps-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;background:linear-gradient(135deg,#00d4b8,#0099ff);color:#000;border:none;border-radius:14px;font-size:14px;font-weight:800;letter-spacing:.5px;font-family:'Syne',sans-serif;cursor:pointer;margin-bottom:10px;text-decoration:none;}
+.gps-btn:hover{opacity:.9;}
+.close-btn{width:100%;padding:13px;background:transparent;border:1px solid var(--border);border-radius:14px;color:var(--muted);font-size:13px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;}
+.close-btn:hover{border-color:var(--txt);color:var(--txt);}
+.empty{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty-icon{font-size:52px;margin-bottom:12px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <span style="font-size:26px">⚓</span>
+    <div>
+      <div class="hdr-title">TANGER ESCALES</div>
+      <div class="hdr-sub">PORT MED · 2025</div>
+    </div>
+  </div>
+  <div class="live-pill"><div class="dot"></div>LIVE</div>
+</div>
+
+<div class="months-wrap" id="months-wrap"></div>
+
+<div class="summary">
+  <div class="sum-item"><div class="sum-num" id="s-total">0</div><div class="sum-lbl">Escales</div></div>
+  <div class="sum-item"><div class="sum-num" id="s-pax" style="color:var(--blue)">0</div><div class="sum-lbl">Passagers</div></div>
+  <div class="sum-item"><div class="sum-num" id="s-ships" style="color:var(--amber)">0</div><div class="sum-lbl">Navires</div></div>
+</div>
+
+<div class="list-wrap" id="list-wrap"></div>
+
+<div class="panel-overlay" id="panel-overlay" onclick="closePanelOut(event)">
+  <div class="panel" id="panel"><div id="panel-inner"></div></div>
+</div>
+
+<script>
+const DATA = [
+  {id:1,name:"MSC ORCHESTRA",company:"MSC Cruises",flag:"🇮🇹",imo:"9320087",month:1,day:5,timeIn:"07:00",timeOut:"20:00",berth:"Quai A1",gt:"92409",length:"294m",speed:"0 kn",status:"departed",pax:{onboard:2679,crew:987,total:3666},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/MSC_Orchestra_in_Kiel_Canal.jpg/800px-MSC_Orchestra_in_Kiel_Canal.jpg",route:[{p:"Gênes",t:"02 Jan",s:"done"},{p:"Barcelone",t:"03 Jan",s:"done"},{p:"Tanger",t:"05 Jan",s:"done"},{p:"Casablanca",t:"06 Jan",s:"done"},{p:"Lisbonne",t:"08 Jan",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9320087"},
+  {id:2,name:"COSTA LUMINOSA",company:"Costa Cruises",flag:"🇮🇹",imo:"9398917",month:1,day:12,timeIn:"08:00",timeOut:"21:00",berth:"Quai B2",gt:"92720",length:"294m",speed:"0 kn",status:"departed",pax:{onboard:2260,crew:900,total:3160},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Costa_Luminosa.jpg/800px-Costa_Luminosa.jpg",route:[{p:"Savone",t:"10 Jan",s:"done"},{p:"Marseille",t:"11 Jan",s:"done"},{p:"Tanger",t:"12 Jan",s:"done"},{p:"Agadir",t:"14 Jan",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9398917"},
+  {id:3,name:"AIDA CARA",company:"AIDA Cruises",flag:"🇩🇪",imo:"9126523",month:1,day:20,timeIn:"09:30",timeOut:"22:00",berth:"Quai C1",gt:"38557",length:"193m",speed:"0 kn",status:"departed",pax:{onboard:1186,crew:370,total:1556},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/AIDACara_in_Kiel.jpg/800px-AIDACara_in_Kiel.jpg",route:[{p:"Hambourg",t:"16 Jan",s:"done"},{p:"Vigo",t:"18 Jan",s:"done"},{p:"Tanger",t:"20 Jan",s:"done"},{p:"Las Palmas",t:"22 Jan",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9126523"},
+  {id:4,name:"MSC SPLENDIDA",company:"MSC Cruises",flag:"🇮🇹",imo:"9330744",month:2,day:3,timeIn:"07:00",timeOut:"22:00",berth:"Quai A1",gt:"137936",length:"333m",speed:"0 kn",status:"departed",pax:{onboard:3274,crew:1370,total:4644},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/MSC_Splendida_June_2009.jpg/800px-MSC_Splendida_June_2009.jpg",route:[{p:"Gênes",t:"01 Fév",s:"done"},{p:"Barcelone",t:"02 Fév",s:"done"},{p:"Tanger",t:"03 Fév",s:"done"},{p:"Lisbonne",t:"05 Fév",s:"done"},{p:"Cadix",t:"06 Fév",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9330744"},
+  {id:5,name:"SYMPHONY OF THE SEAS",company:"Royal Caribbean",flag:"🇧🇸",imo:"9584120",month:2,day:14,timeIn:"06:00",timeOut:"20:00",berth:"Quai C2",gt:"228081",length:"348m",speed:"0 kn",status:"departed",pax:{onboard:4180,crew:2200,total:6380},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Symphony_of_the_Seas_2018.jpg/800px-Symphony_of_the_Seas_2018.jpg",route:[{p:"Southampton",t:"11 Fév",s:"done"},{p:"Lisbonne",t:"13 Fév",s:"done"},{p:"Tanger",t:"14 Fév",s:"done"},{p:"Malaga",t:"15 Fév",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9584120"},
+  {id:6,name:"NORWEGIAN STAR",company:"Norwegian Cruise Line",flag:"🇧🇸",imo:"9195875",month:3,day:2,timeIn:"08:00",timeOut:"19:00",berth:"Quai B1",gt:"91740",length:"294m",speed:"0 kn",status:"departed",pax:{onboard:2348,crew:1031,total:3379},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Norwegian_Star.jpg/800px-Norwegian_Star.jpg",route:[{p:"Miami",t:"22 Fév",s:"done"},{p:"Madère",t:"28 Fév",s:"done"},{p:"Tanger",t:"02 Mar",s:"done"},{p:"Barcelone",t:"04 Mar",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9195875"},
+  {id:7,name:"COSTA FORTUNA",company:"Costa Cruises",flag:"🇮🇹",imo:"9239783",month:3,day:15,timeIn:"07:30",timeOut:"21:00",berth:"Quai A2",gt:"102587",length:"272m",speed:"0 kn",status:"departed",pax:{onboard:2500,crew:1100,total:3600},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Costa_Fortuna.jpg/800px-Costa_Fortuna.jpg",route:[{p:"Savone",t:"13 Mar",s:"done"},{p:"Barcelone",t:"14 Mar",s:"done"},{p:"Tanger",t:"15 Mar",s:"done"},{p:"Ténérife",t:"17 Mar",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9239783"},
+  {id:8,name:"AIDAMARE",company:"AIDA Cruises",flag:"🇩🇪",imo:"9624102",month:3,day:28,timeIn:"10:00",timeOut:"23:00",berth:"Quai C1",gt:"183858",length:"300m",speed:"0 kn",status:"departed",pax:{onboard:2600,crew:900,total:3500},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/AIDAmare_5.jpg/800px-AIDAmare_5.jpg",route:[{p:"Hambourg",t:"24 Mar",s:"done"},{p:"Lisbonne",t:"27 Mar",s:"done"},{p:"Tanger",t:"28 Mar",s:"done"},{p:"Agadir",t:"30 Mar",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9624102"},
+  {id:9,name:"MSC GRANDIOSA",company:"MSC Cruises",flag:"🇮🇹",imo:"9773228",month:4,day:5,timeIn:"06:30",timeOut:"21:30",berth:"Quai A1",gt:"181541",length:"331m",speed:"0 kn",status:"departed",pax:{onboard:4888,crew:1536,total:6424},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/MSC_Grandiosa.jpg/800px-MSC_Grandiosa.jpg",route:[{p:"Marseille",t:"04 Avr",s:"done"},{p:"Barcelone",t:"04 Avr",s:"done"},{p:"Tanger",t:"05 Avr",s:"done"},{p:"Casablanca",t:"06 Avr",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9773228"},
+  {id:10,name:"CELEBRITY ECLIPSE",company:"Celebrity Cruises",flag:"🇲🇹",imo:"9404314",month:4,day:18,timeIn:"08:00",timeOut:"20:00",berth:"Quai B3",gt:"122210",length:"315m",speed:"0 kn",status:"departed",pax:{onboard:2850,crew:1253,total:4103},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Celebrity_eclipse_in_fiordo_de_flam%2C_noruega_%28cropped%29.jpg/800px-Celebrity_eclipse_in_fiordo_de_flam%2C_noruega_%28cropped%29.jpg",route:[{p:"Southampton",t:"15 Avr",s:"done"},{p:"Vigo",t:"17 Avr",s:"done"},{p:"Tanger",t:"18 Avr",s:"done"},{p:"Gibraltar",t:"19 Avr",s:"done"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9404314"},
+  // MAI — aujourd'hui
+  {id:11,name:"MSC SPLENDIDA",company:"MSC Cruises",flag:"🇮🇹",imo:"9330744",month:5,day:7,timeIn:"07:00",timeOut:"22:00",berth:"Quai A1",gt:"137936",length:"333m",speed:"0 kn",status:"in-port",pax:{onboard:3274,crew:1370,total:4644},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/MSC_Splendida_June_2009.jpg/800px-MSC_Splendida_June_2009.jpg",route:[{p:"Gênes",t:"05 Mai",s:"done"},{p:"Barcelone",t:"06 Mai",s:"done"},{p:"Tanger",t:"07 Mai",s:"here"},{p:"Lisbonne",t:"09 Mai",s:"future"},{p:"Cadix",t:"10 Mai",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9330744"},
+  {id:12,name:"COSTA FORTUNA",company:"Costa Cruises",flag:"🇮🇹",imo:"9239783",month:5,day:7,timeIn:"08:30",timeOut:"20:00",berth:"Quai B2",gt:"102587",length:"272m",speed:"0 kn",status:"in-port",pax:{onboard:2500,crew:1100,total:3600},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Costa_Fortuna.jpg/800px-Costa_Fortuna.jpg",route:[{p:"Savone",t:"05 Mai",s:"done"},{p:"Marseille",t:"06 Mai",s:"done"},{p:"Tanger",t:"07 Mai",s:"here"},{p:"Ténérife",t:"09 Mai",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9239783"},
+  {id:13,name:"AIDAMARE",company:"AIDA Cruises",flag:"🇩🇪",imo:"9624102",month:5,day:7,timeIn:"16:30",timeOut:"23:59",berth:"Quai C1",gt:"183858",length:"300m",speed:"17 kn",status:"arriving",pax:{onboard:2600,crew:900,total:3500},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/AIDAmare_5.jpg/800px-AIDAmare_5.jpg",route:[{p:"Lisbonne",t:"05 Mai",s:"done"},{p:"Tanger",t:"07 Mai 16:30",s:"here"},{p:"Agadir",t:"09 Mai",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9624102"},
+  {id:14,name:"MSC GRANDIOSA",company:"MSC Cruises",flag:"🇮🇹",imo:"9773228",month:5,day:14,timeIn:"07:00",timeOut:"21:00",berth:"Quai A2",gt:"181541",length:"331m",speed:"0 kn",status:"future",pax:{onboard:4888,crew:1536,total:6424},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/MSC_Grandiosa.jpg/800px-MSC_Grandiosa.jpg",route:[{p:"Barcelone",t:"13 Mai",s:"future"},{p:"Tanger",t:"14 Mai",s:"future"},{p:"Casablanca",t:"15 Mai",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9773228"},
+  {id:15,name:"SYMPHONY OF THE SEAS",company:"Royal Caribbean",flag:"🇧🇸",imo:"9584120",month:5,day:22,timeIn:"06:00",timeOut:"20:00",berth:"Quai C2",gt:"228081",length:"348m",speed:"0 kn",status:"future",pax:{onboard:4180,crew:2200,total:6380},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Symphony_of_the_Seas_2018.jpg/800px-Symphony_of_the_Seas_2018.jpg",route:[{p:"Southampton",t:"19 Mai",s:"future"},{p:"Lisbonne",t:"21 Mai",s:"future"},{p:"Tanger",t:"22 Mai",s:"future"},{p:"Malaga",t:"23 Mai",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9584120"},
+  {id:16,name:"NORWEGIAN GETAWAY",company:"Norwegian Cruise Line",flag:"🇧🇸",imo:"9552192",month:6,day:3,timeIn:"08:00",timeOut:"21:00",berth:"Quai B1",gt:"145655",length:"324m",speed:"0 kn",status:"future",pax:{onboard:3963,crew:1624,total:5587},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Norwegian_Getaway_%28ship%2C_2014%29.jpg/800px-Norwegian_Getaway_%28ship%2C_2014%29.jpg",route:[{p:"Miami",t:"26 Mai",s:"future"},{p:"Madère",t:"01 Jun",s:"future"},{p:"Tanger",t:"03 Jun",s:"future"},{p:"Barcelone",t:"05 Jun",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9552192"},
+  {id:17,name:"MSC SPLENDIDA",company:"MSC Cruises",flag:"🇮🇹",imo:"9330744",month:6,day:17,timeIn:"07:00",timeOut:"22:00",berth:"Quai A1",gt:"137936",length:"333m",speed:"0 kn",status:"future",pax:{onboard:3274,crew:1370,total:4644},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/MSC_Splendida_June_2009.jpg/800px-MSC_Splendida_June_2009.jpg",route:[{p:"Gênes",t:"15 Jun",s:"future"},{p:"Barcelone",t:"16 Jun",s:"future"},{p:"Tanger",t:"17 Jun",s:"future"},{p:"Casablanca",t:"18 Jun",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9330744"},
+  {id:18,name:"CELEBRITY ECLIPSE",company:"Celebrity Cruises",flag:"🇲🇹",imo:"9404314",month:6,day:28,timeIn:"08:00",timeOut:"20:00",berth:"Quai B3",gt:"122210",length:"315m",speed:"0 kn",status:"future",pax:{onboard:2850,crew:1253,total:4103},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Celebrity_eclipse_in_fiordo_de_flam%2C_noruega_%28cropped%29.jpg/800px-Celebrity_eclipse_in_fiordo_de_flam%2C_noruega_%28cropped%29.jpg",route:[{p:"Southampton",t:"25 Jun",s:"future"},{p:"Vigo",t:"27 Jun",s:"future"},{p:"Tanger",t:"28 Jun",s:"future"},{p:"Gibraltar",t:"29 Jun",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9404314"},
+  {id:19,name:"MSC GRANDIOSA",company:"MSC Cruises",flag:"🇮🇹",imo:"9773228",month:7,day:4,timeIn:"06:30",timeOut:"22:00",berth:"Quai A1",gt:"181541",length:"331m",speed:"0 kn",status:"future",pax:{onboard:4888,crew:1536,total:6424},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/MSC_Grandiosa.jpg/800px-MSC_Grandiosa.jpg",route:[{p:"Marseille",t:"03 Jul",s:"future"},{p:"Tanger",t:"04 Jul",s:"future"},{p:"Casablanca",t:"05 Jul",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9773228"},
+  {id:20,name:"NORWEGIAN STAR",company:"Norwegian Cruise Line",flag:"🇧🇸",imo:"9195875",month:7,day:19,timeIn:"09:00",timeOut:"21:00",berth:"Quai B1",gt:"91740",length:"294m",speed:"0 kn",status:"future",pax:{onboard:2348,crew:1031,total:3379},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Norwegian_Star.jpg/800px-Norwegian_Star.jpg",route:[{p:"Madère",t:"17 Jul",s:"future"},{p:"Tanger",t:"19 Jul",s:"future"},{p:"Barcelone",t:"21 Jul",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9195875"},
+  {id:21,name:"SYMPHONY OF THE SEAS",company:"Royal Caribbean",flag:"🇧🇸",imo:"9584120",month:7,day:28,timeIn:"06:00",timeOut:"20:00",berth:"Quai C2",gt:"228081",length:"348m",speed:"0 kn",status:"future",pax:{onboard:4180,crew:2200,total:6380},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Symphony_of_the_Seas_2018.jpg/800px-Symphony_of_the_Seas_2018.jpg",route:[{p:"Southampton",t:"25 Jul",s:"future"},{p:"Lisbonne",t:"27 Jul",s:"future"},{p:"Tanger",t:"28 Jul",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9584120"},
+  {id:22,name:"MSC ORCHESTRA",company:"MSC Cruises",flag:"🇮🇹",imo:"9320087",month:8,day:8,timeIn:"07:00",timeOut:"21:00",berth:"Quai A2",gt:"92409",length:"294m",speed:"0 kn",status:"future",pax:{onboard:2679,crew:987,total:3666},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/MSC_Orchestra_in_Kiel_Canal.jpg/800px-MSC_Orchestra_in_Kiel_Canal.jpg",route:[{p:"Gênes",t:"06 Aoû",s:"future"},{p:"Tanger",t:"08 Aoû",s:"future"},{p:"Las Palmas",t:"10 Aoû",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9320087"},
+  {id:23,name:"COSTA LUMINOSA",company:"Costa Cruises",flag:"🇮🇹",imo:"9398917",month:8,day:22,timeIn:"08:00",timeOut:"21:00",berth:"Quai B2",gt:"92720",length:"294m",speed:"0 kn",status:"future",pax:{onboard:2260,crew:900,total:3160},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Costa_Luminosa.jpg/800px-Costa_Luminosa.jpg",route:[{p:"Savone",t:"20 Aoû",s:"future"},{p:"Barcelone",t:"21 Aoû",s:"future"},{p:"Tanger",t:"22 Aoû",s:"future"},{p:"Agadir",t:"24 Aoû",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9398917"},
+  {id:24,name:"AIDAMARE",company:"AIDA Cruises",flag:"🇩🇪",imo:"9624102",month:9,day:6,timeIn:"08:30",timeOut:"20:30",berth:"Quai C1",gt:"183858",length:"300m",speed:"0 kn",status:"future",pax:{onboard:2600,crew:900,total:3500},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/AIDAmare_5.jpg/800px-AIDAmare_5.jpg",route:[{p:"Hambourg",t:"03 Sep",s:"future"},{p:"Vigo",t:"05 Sep",s:"future"},{p:"Tanger",t:"06 Sep",s:"future"},{p:"Agadir",t:"08 Sep",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9624102"},
+  {id:25,name:"MSC GRANDIOSA",company:"MSC Cruises",flag:"🇮🇹",imo:"9773228",month:9,day:20,timeIn:"06:30",timeOut:"21:00",berth:"Quai A1",gt:"181541",length:"331m",speed:"0 kn",status:"future",pax:{onboard:4888,crew:1536,total:6424},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/MSC_Grandiosa.jpg/800px-MSC_Grandiosa.jpg",route:[{p:"Barcelone",t:"19 Sep",s:"future"},{p:"Tanger",t:"20 Sep",s:"future"},{p:"Casablanca",t:"21 Sep",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9773228"},
+  {id:26,name:"CELEBRITY ECLIPSE",company:"Celebrity Cruises",flag:"🇲🇹",imo:"9404314",month:10,day:11,timeIn:"08:00",timeOut:"20:00",berth:"Quai B3",gt:"122210",length:"315m",speed:"0 kn",status:"future",pax:{onboard:2850,crew:1253,total:4103},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Celebrity_eclipse_in_fiordo_de_flam%2C_noruega_%28cropped%29.jpg/800px-Celebrity_eclipse_in_fiordo_de_flam%2C_noruega_%28cropped%29.jpg",route:[{p:"Southampton",t:"08 Oct",s:"future"},{p:"Vigo",t:"10 Oct",s:"future"},{p:"Tanger",t:"11 Oct",s:"future"},{p:"Gibraltar",t:"12 Oct",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9404314"},
+  {id:27,name:"NORWEGIAN STAR",company:"Norwegian Cruise Line",flag:"🇧🇸",imo:"9195875",month:10,day:24,timeIn:"10:00",timeOut:"23:00",berth:"Quai B1",gt:"91740",length:"294m",speed:"0 kn",status:"future",pax:{onboard:2348,crew:1031,total:3379},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Norwegian_Star.jpg/800px-Norwegian_Star.jpg",route:[{p:"Madère",t:"22 Oct",s:"future"},{p:"Tanger",t:"24 Oct",s:"future"},{p:"Barcelone",t:"26 Oct",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9195875"},
+  {id:28,name:"MSC SPLENDIDA",company:"MSC Cruises",flag:"🇮🇹",imo:"9330744",month:11,day:9,timeIn:"07:00",timeOut:"22:00",berth:"Quai A1",gt:"137936",length:"333m",speed:"0 kn",status:"future",pax:{onboard:3274,crew:1370,total:4644},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/MSC_Splendida_June_2009.jpg/800px-MSC_Splendida_June_2009.jpg",route:[{p:"Gênes",t:"07 Nov",s:"future"},{p:"Barcelone",t:"08 Nov",s:"future"},{p:"Tanger",t:"09 Nov",s:"future"},{p:"Agadir",t:"11 Nov",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9330744"},
+  {id:29,name:"COSTA FORTUNA",company:"Costa Cruises",flag:"🇮🇹",imo:"9239783",month:11,day:25,timeIn:"08:30",timeOut:"20:00",berth:"Quai B2",gt:"102587",length:"272m",speed:"0 kn",status:"future",pax:{onboard:2500,crew:1100,total:3600},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Costa_Fortuna.jpg/800px-Costa_Fortuna.jpg",route:[{p:"Savone",t:"23 Nov",s:"future"},{p:"Tanger",t:"25 Nov",s:"future"},{p:"Las Palmas",t:"27 Nov",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9239783"},
+  {id:30,name:"MSC GRANDIOSA",company:"MSC Cruises",flag:"🇮🇹",imo:"9773228",month:12,day:20,timeIn:"06:30",timeOut:"21:00",berth:"Quai A1",gt:"181541",length:"331m",speed:"0 kn",status:"future",pax:{onboard:4888,crew:1536,total:6424},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/MSC_Grandiosa.jpg/800px-MSC_Grandiosa.jpg",route:[{p:"Marseille",t:"18 Déc",s:"future"},{p:"Barcelone",t:"19 Déc",s:"future"},{p:"Tanger",t:"20 Déc",s:"future"},{p:"Casablanca",t:"21 Déc",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9773228"},
+  {id:31,name:"MSC SPLENDIDA",company:"MSC Cruises",flag:"🇮🇹",imo:"9330744",month:12,day:27,timeIn:"07:00",timeOut:"22:00",berth:"Quai A1",gt:"137936",length:"333m",speed:"0 kn",status:"future",pax:{onboard:3274,crew:1370,total:4644},img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/MSC_Splendida_June_2009.jpg/800px-MSC_Splendida_June_2009.jpg",route:[{p:"Gênes",t:"25 Déc",s:"future"},{p:"Barcelone",t:"26 Déc",s:"future"},{p:"Tanger",t:"27 Déc",s:"future"},{p:"Casablanca",t:"28 Déc",s:"future"}],ais:"https://www.marinetraffic.com/en/ais/details/ships/imo:9330744"},
+];
+
+const MONTHS=["Jan","Fév","Mar","Avr","Mai","Jun","Jul","Aoû","Sep","Oct","Nov","Déc"];
+let activeMonth=5;
+
+function buildMonths(){
+  document.getElementById('months-wrap').innerHTML=MONTHS.map((m,i)=>{
+    const n=DATA.filter(d=>d.month===i+1).length;
+    return `<div class="m-btn${i+1===activeMonth?' active':''}" onclick="selectMonth(${i+1})">${m} <span style="opacity:.55;font-size:10px">(${n})</span></div>`;
+  }).join('');
+}
+
+function selectMonth(m){activeMonth=m;buildMonths();renderList();}
+
+function statusLabel(s){
+  if(s==='in-port') return `<span class="tb tb-status-port">● EN PORT</span>`;
+  if(s==='arriving') return `<span class="tb tb-status-arr">▶ EN ROUTE</span>`;
+  if(s==='departed') return `<span class="tb tb-status-dep">✓ PARTI</span>`;
+  return `<span class="tb tb-status-fut">◷ PRÉVU</span>`;
+}
+
+function renderList(){
+  const items=DATA.filter(d=>d.month===activeMonth);
+  document.getElementById('s-total').textContent=items.length;
+  document.getElementById('s-pax').textContent=items.reduce((a,b)=>a+b.pax.onboard,0).toLocaleString('fr');
+  document.getElementById('s-ships').textContent=[...new Set(items.map(d=>d.name))].length;
+  const wrap=document.getElementById('list-wrap');
+  if(!items.length){wrap.innerHTML=`<div class="empty"><div class="empty-icon">🚢</div><div style="font-size:14px;color:var(--muted)">Aucune escale ce mois</div></div>`;return;}
+  const byDay={};
+  items.forEach(d=>{if(!byDay[d.day])byDay[d.day]=[];byDay[d.day].push(d);});
+  const mName=MONTHS[activeMonth-1];
+  wrap.innerHTML=Object.keys(byDay).sort((a,b)=>a-b).map(day=>{
+    const ships=byDay[day];
+    return `<div class="day-group">
+      <div class="day-label"><span>${String(day).padStart(2,'0')} ${mName.toUpperCase()}</span><span class="day-count">${ships.length} navire${ships.length>1?'s':''}</span></div>
+      ${ships.map(c=>`
+        <div class="cruise-row st-${c.status}" onclick="openPanel(${c.id})">
+          <img class="ship-thumb" src="${c.img}" onerror="this.style.display='none'" loading="lazy"/>
+          <div class="row-main">
+            <div class="row-name">${c.name}</div>
+            <div class="row-company">${c.company} · ${c.flag}</div>
+            <div class="row-times">
+              <span class="tb tb-in">↓${c.timeIn}</span>
+              <span class="tb tb-out">↑${c.timeOut}</span>
+              ${statusLabel(c.status)}
+            </div>
+          </div>
+          <div class="row-right">
+            <div class="pax-mini">👥${c.pax.onboard.toLocaleString()}</div>
+            <div class="chevron">›</div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+function openPanel(id){
+  const c=DATA.find(x=>x.id===id);if(!c)return;
+  const route=c.route.map((r,i)=>`
+    <div style="display:flex;align-items:center;flex-shrink:0;">
+      <div style="display:flex;flex-direction:column;align-items:center;min-width:65px;">
+        <div class="r-dot ${r.s}"></div>
+        <div class="r-city">${r.p}</div>
+        <div class="r-date">${r.t}</div>
+      </div>
+      ${i<c.route.length-1?`<div class="r-seg ${c.route[i].s==='done'?'done':'other'}"></div>`:''}
+    </div>`).join('');
+
+  document.getElementById('panel-inner').innerHTML=`
+    <img class="panel-img" src="${c.img}" onerror="this.outerHTML='<div class=panel-img-fallback>🚢</div>'" loading="lazy"/>
+    <div class="pb">
+      <div class="ph"></div>
+      <div class="p-name">${c.name}</div>
+      <div class="p-co">${c.company}</div>
+      <div class="p-imo">IMO ${c.imo} · GT ${parseInt(c.gt).toLocaleString()}</div>
+      <div class="info-grid">
+        <div class="ig"><div class="ig-l">Arrivée</div><div class="ig-v cy">${c.timeIn}</div></div>
+        <div class="ig"><div class="ig-l">Départ</div><div class="ig-v">${c.timeOut}</div></div>
+        <div class="ig"><div class="ig-l">Poste</div><div class="ig-v">${c.berth}</div></div>
+        <div class="ig"><div class="ig-l">Longueur</div><div class="ig-v">${c.length}</div></div>
+        <div class="ig"><div class="ig-l">Pavillon</div><div class="ig-v">${c.flag}</div></div>
+        <div class="ig"><div class="ig-l">Vitesse</div><div class="ig-v ${c.status==='arriving'?'am':''}">${c.speed}</div></div>
+      </div>
+      <div class="sec-t">PASSAGERS & ÉQUIPAGE</div>
+      <div class="pax-row">
+        <div class="pax-c"><div class="pax-n b">${c.pax.onboard.toLocaleString()}</div><div class="pax-l">Passagers</div></div>
+        <div class="pax-c"><div class="pax-n c">${c.pax.crew.toLocaleString()}</div><div class="pax-l">Équipage</div></div>
+        <div class="pax-c"><div class="pax-n a">${c.pax.total.toLocaleString()}</div><div class="pax-l">Total</div></div>
+      </div>
+      <div class="sec-t">ITINÉRAIRE</div>
+      <div class="route-scroll">${route}</div>
+      <a class="gps-btn" href="${c.ais}" target="_blank" rel="noopener">📡 &nbsp;TRACKING GPS EN TEMPS RÉEL</a>
+      <button class="close-btn" onclick="closePanel()">Fermer</button>
+    </div>`;
+  document.getElementById('panel-overlay').classList.add('open');
+}
+
+function closePanelOut(e){if(e.target===document.getElementById('panel-overlay'))closePanel();}
+function closePanel(){document.getElementById('panel-overlay').classList.remove('open');}
+
+buildMonths();renderList();
+</script>
+</body>
+</html>
